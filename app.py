@@ -1,5 +1,6 @@
 import base64
 import datetime
+import io
 import json
 import os
 from google import genai
@@ -11,39 +12,79 @@ st.set_page_config(
     page_title="Tu asistente personal de tramites y normativa",
     page_icon="🛡️",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 
-@st.cache_data(show_spinner=False)
-def imagen_a_data_uri(rutas_candidatas, prefijos_carpeta=None):
-  rutas = list(rutas_candidatas)
-  prefijos = (
-      tuple(prefijos_carpeta)
-      if isinstance(prefijos_carpeta, (list, tuple))
-      else ((prefijos_carpeta,) if prefijos_carpeta else ())
-  )
-  if prefijos and os.path.isdir("data"):
-    for archivo in sorted(os.listdir("data")):
-      bajo = archivo.lower()
-      if any(p in bajo for p in prefijos) and bajo.endswith(
-          (".jpg", ".jpeg", ".png", ".webp")
-      ):
-        candidata = os.path.join("data", archivo)
-        if candidata not in rutas:
-          rutas.insert(0, candidata)
+def carpetas_activas():
+  return [c for c in ["data", "datos"] if os.path.isdir(c)]
 
-  for ruta in rutas:
-    if os.path.exists(ruta):
-      if ruta.lower().endswith(".png"):
-        mime = "image/png"
-      elif ruta.lower().endswith(".webp"):
-        mime = "image/webp"
-      else:
-        mime = "image/jpeg"
+
+def detectar_mime_por_bytes(raw: bytes, fallback_nombre: str = "") -> str:
+  bajo = fallback_nombre.lower()
+  if raw.startswith(b"\x89PNG\r\n\x1a\n") or bajo.endswith(".png"):
+    return "image/png"
+  if raw.startswith(b"RIFF") and b"WEBP" in raw[:16] or bajo.endswith(".webp"):
+    return "image/webp"
+  if raw.startswith(b"\xff\xd8\xff") or bajo.endswith((".jpg", ".jpeg")):
+    return "image/jpeg"
+  return "image/jpeg"
+
+
+def buscar_archivos_coincidentes(
+    rutas_exactas, claves_nombre, extensiones=(".jpg", ".jpeg", ".png", ".webp")
+):
+  candidatos = []
+  for r in rutas_exactas:
+    if os.path.isfile(r) and r not in candidatos:
+      candidatos.append(r)
+
+  claves = tuple(k.lower() for k in claves_nombre if k)
+  for carpeta in carpetas_activas():
+    for archivo in sorted(os.listdir(carpeta)):
+      ruta_full = os.path.join(carpeta, archivo)
+      if not os.path.isfile(ruta_full):
+        continue
+      bajo = archivo.lower()
+      _, ext = os.path.splitext(bajo)
+      if any(k in bajo for k in claves) and (
+          ext in extensiones or ext == "" or ext == "."
+      ):
+        if ruta_full not in candidatos:
+          candidatos.append(ruta_full)
+
+  for archivo in sorted(os.listdir(".")):
+    if not os.path.isfile(archivo):
+      continue
+    bajo = archivo.lower()
+    _, ext = os.path.splitext(bajo)
+    if any(k in bajo for k in claves) and (
+        ext in extensiones or ext == "" or ext == "."
+    ):
+      if archivo not in candidatos:
+        candidatos.append(archivo)
+
+  return candidatos
+
+
+@st.cache_data(show_spinner=False)
+def imagen_a_data_uri(rutas_candidatas, claves_carpeta=None):
+  claves = (
+      tuple(claves_carpeta)
+      if isinstance(claves_carpeta, (list, tuple))
+      else ((claves_carpeta,) if claves_carpeta else ())
+  )
+  for ruta in buscar_archivos_coincidentes(rutas_candidatas, claves):
+    try:
       with open(ruta, "rb") as f:
-        encoded = base64.b64encode(f.read()).decode("ascii")
+        raw = f.read()
+      if not raw:
+        continue
+      mime = detectar_mime_por_bytes(raw, ruta)
+      encoded = base64.b64encode(raw).decode("ascii")
       return f"data:{mime};base64,{encoded}", ruta
+    except Exception:
+      continue
   return None, None
 
 
@@ -111,57 +152,47 @@ LOGO_DEV_SVG_FALLBACK = svg_a_data_uri("""
 fondo_url, ruta_fondo_activa = imagen_a_data_uri(
     [
         "data/fondo_app.jpg",
-        "data/fondo_app.jpeg",
-        "data/fondo_app.png",
-        "data/fondo_app.webp",
+        "datos/fondo_app.jpg",
+        "datos/datafondo_app.jpg",
+        "datafondo_app.jpg",
     ],
-    prefijos_carpeta=("fondo_app",),
+    claves_carpeta=("fondo_app",),
 )
 logo_carabineros_url, ruta_logo_carabineros = imagen_a_data_uri(
     [
         "data/escudo_carabineros.png",
-        "data/escudo_carabineros.jpg",
-        "data/escudo_carabineros.webp",
-        "data/logo_carabineros.png",
-        "data/logo_carabineros.jpg",
-        "data/carabineros.png",
-        "data/carabineros.jpg",
+        "datos/escudo_carabineros.png",
+        "datos/dataescudo_carabineros",
+        "dataescudo_carabineros",
     ],
-    prefijos_carpeta=("carabineros",),
+    claves_carpeta=("carabineros",),
 )
 logo_spd_url, ruta_logo_spd = imagen_a_data_uri(
     [
         "data/logo_spd.png",
-        "data/logo_spd.jpg",
-        "data/logo_spd.webp",
-        "data/subsecretaria_prevencion.png",
-        "data/subsecretaria_prevencion.jpg",
-        "data/spd.png",
-        "data/spd.jpg",
+        "datos/logo_spd.png",
+        "datos/datalogo_spd",
+        "datalogo_spd",
     ],
-    prefijos_carpeta=("spd", "prevencion", "subsecretaria"),
+    claves_carpeta=("spd", "prevencion", "subsecretaria"),
 )
 logo_anza_url, ruta_logo_anza = imagen_a_data_uri(
     [
         "data/logo_anza.png",
-        "data/logo_anza.jpg",
-        "data/logo_anza.jpeg",
-        "data/logo_anza.webp",
-        "data/anza_seguridad.png",
-        "data/anza_seguridad.jpg",
-        "data/anza.png",
-        "data/anza.jpg",
+        "datos/logo_anza.png",
+        "datos/datalogo_anza",
+        "datalogo_anza",
     ],
-    prefijos_carpeta=("anza",),
+    claves_carpeta=("anza",),
 )
 logo_desarrollador_url, ruta_logo_dev = imagen_a_data_uri(
     [
         "data/adrian_cazor_logo.jpg",
-        "data/adrian_cazor_logo.jpeg",
-        "data/adrian_cazor_logo.png",
-        "data/adrian_cazor_logo.webp",
+        "datos/adrian_cazor_logo.jpg",
+        "datos/dataadrian_cazor_logo.jpg",
+        "dataadrian_cazor_logo.jpg",
     ],
-    prefijos_carpeta=("adrian_cazor",),
+    claves_carpeta=("adrian_cazor",),
 )
 
 logo_spd_activo = logo_spd_url or LOGO_SPD_FALLBACK
@@ -383,7 +414,6 @@ st.markdown(
         }}
         div[data-testid="stMetricValue"] {{ font-size: 1.25rem; font-weight: 700; color: #1E3A5F; }}
 
-        /* --- OPTIMIZACIÓN MÓVIL (CELULARES <= 768PX) --- */
         @media (max-width: 768px) {{
             .block-container {{
                 padding: 0.75rem 0.7rem 2rem 0.7rem !important;
@@ -491,8 +521,19 @@ def generar_con_respaldo(contents, config=None):
 @st.cache_data(show_spinner=False)
 def cargar_ley_21659():
   bloques, cargados = [], []
-  for ruta in ["data/ley_21659.pdf", "data/decreto_209.pdf"]:
-    if os.path.exists(ruta):
+  rutas_pdf = buscar_archivos_coincidentes(
+      [
+          "data/ley_21659.pdf",
+          "datos/ley_21659.pdf",
+          "datos/datalley_21659.pdf",
+          "data/decreto_209.pdf",
+          "datos/decreto_209.pdf",
+      ],
+      ("ley_21659", "decreto_209"),
+      extensiones=(".pdf",),
+  )
+  for ruta in rutas_pdf:
+    try:
       reader = PdfReader(ruta)
       total_pags = len(reader.pages)
       tiene_texto = False
@@ -503,6 +544,8 @@ def cargar_ley_21659():
           bloques.append(f"[{ruta} | Página {idx_pag}/{total_pags}]\n{contenido}")
       if tiene_texto:
         cargados.append(f"{ruta} ({total_pags} págs.)")
+    except Exception:
+      continue
   return "\n\n".join(bloques), cargados
 
 
@@ -510,37 +553,23 @@ texto_normativa, archivos_cargados = cargar_ley_21659()
 
 
 def obtener_imagen_guardia():
-  for ruta in [
-      "data/guardia_bot.png",
-      "data/guardia_bot.jpg",
-      "data/guardia_bot.jpeg",
-      "data/guardia_bot.webp",
-  ]:
-    if os.path.exists(ruta):
-      return ruta
-  if os.path.isdir("data"):
-    for archivo in sorted(os.listdir("data")):
-      bajo = archivo.lower()
-      if any(
-          k in bajo
-          for k in (
-              "fondo_app",
-              "carabineros",
-              "spd",
-              "prevencion",
-              "subsecretaria",
-              "anza",
-              "adrian_cazor",
-              "ley_21659",
-              "decreto_209",
-          )
-      ):
-        continue
-      ruta_completa = os.path.join("data", archivo)
-      if os.path.isfile(ruta_completa) and bajo.endswith(
-          (".png", ".jpg", ".jpeg", ".webp")
-      ):
-        return ruta_completa
+  candidatas = buscar_archivos_coincidentes(
+      [
+          "data/guardia_bot.jpg",
+          "datos/guardia_bot.jpg",
+          "data/guardia_bot.png",
+          "datos/guardia_bot.png",
+      ],
+      ("guardia_bot", "guardia"),
+  )
+  for ruta in candidatas:
+    try:
+      with open(ruta, "rb") as f:
+        raw = f.read()
+      if raw:
+        return io.BytesIO(raw)
+    except Exception:
+      continue
   return None
 
 
@@ -993,15 +1022,15 @@ def consultar_bot_ley_21659(pregunta):
     return "No encontré `GEMINI_API_KEY` configurada en el entorno."
   if not texto_normativa:
     return (
-        "No encontré texto legible en `data/ley_21659.pdf` ni en"
-        " `data/decreto_209.pdf`."
+        "No encontré texto legible en `ley_21659.pdf` dentro de tu carpeta de"
+        " archivos."
     )
 
   instrucciones = (
       "Eres un asistente de consulta normativa de seguridad privada en Chile"
       " enfocado estrictamente en los documentos cargados (Ley N° 21.659)."
       " Responde ÚNICAMENTE con información respaldada en el texto cargado,"
-      " citando siempre fuente y página (ej: [data/ley_21659.pdf | Página X])"
+      " citando siempre fuente y página (ej: [ley_21659.pdf | Página X])"
       " y artículo si aparece. Si no consta en el texto, indícalo expresamente"
       " sin inventar datos. Usa viñetas claras y lenguaje directo."
   )
@@ -1087,7 +1116,7 @@ with st.sidebar:
   if ruta_fondo_activa:
     st.success(f"Fondo activo: `{ruta_fondo_activa}`")
   else:
-    st.info("Sin fondo en `data/` (guarda `fondo_app.jpg` o `.png`).")
+    st.info("Sin fondo detectado (se usa fondo base).")
   if ruta_logo_carabineros:
     st.caption(f"Logo Carabineros: `{ruta_logo_carabineros}`")
   if ruta_logo_spd:
@@ -1099,7 +1128,7 @@ with st.sidebar:
   if archivos_cargados:
     st.success(f"Fuentes verificadas: {', '.join(archivos_cargados)}")
   else:
-    st.warning("Falta `data/ley_21659.pdf` en `data/`.")
+    st.warning("No se detectó texto en `ley_21659.pdf`.")
 
   st.divider()
   st.markdown("**Respaldo Personal (.json)**")
@@ -1407,7 +1436,7 @@ with col_centro:
         "- **Derechos del titular:** Puedes corregir o borrar tus datos en"
         " cualquier momento o reiniciar sesión.\n"
         "- **Veracidad normativa:** Las respuestas citan fuente y página de los"
-        " archivos cargados en `data/`.\n"
+        " archivos cargados.\n"
         "- **Resguardo local:** El archivo `.json` descargado queda bajo tu"
         " propio control."
     )
@@ -1420,15 +1449,15 @@ with col_der:
       '<div class="section-heading">👮 Bot FAQ — Ley N° 21.659</div>',
       unsafe_allow_html=True,
   )
-  ruta_guardia = obtener_imagen_guardia()
-  if ruta_guardia:
+  img_guardia = obtener_imagen_guardia()
+  if img_guardia:
     st.image(
-        ruta_guardia,
+        img_guardia,
         caption="Asistente normativo de seguridad privada",
         use_container_width=True,
     )
   else:
-    st.info("Guarda tu imagen de guardia en `data/` para mostrarla aquí.")
+    st.info("No se detectó imagen de guardia.")
 
   if exp.get("faq_respuesta"):
     st.divider()
@@ -1477,7 +1506,7 @@ with col_der:
           key=f"faq_10_{curso_actual}_{idx}",
           use_container_width=True,
       ):
-        with st.spinner("Consultando fuentes en data/ y citando página..."):
+        with st.spinner("Consultando fuentes y citando página..."):
           exp["faq_pregunta_activa"] = pregunta_faq
           exp["faq_respuesta"] = consultar_bot_ley_21659(pregunta_faq)
           st.rerun()
@@ -1491,7 +1520,7 @@ with col_der:
       st.button("Consultar bot", type="primary", use_container_width=True)
       and pregunta_libre.strip()
   ):
-    with st.spinner("Consultando fuentes en data/ y citando página..."):
+    with st.spinner("Consultando fuentes y citando página..."):
       exp["faq_pregunta_activa"] = pregunta_libre.strip()
       exp["faq_respuesta"] = consultar_bot_ley_21659(pregunta_libre.strip())
       st.rerun()
