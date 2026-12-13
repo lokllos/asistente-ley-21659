@@ -1,0 +1,77 @@
+/* ===== TOKENS (cambia colores y tamaños solo aquí) ===== */
+:root{
+  --marca:#13294B; --acento:#1D4ED8; --acento-claro:#E6EEF8;
+  --oro:#B47B14; --oro-claro:#FEF7E6;
+  --ok:#15803D; --ok-bg:#F0FDF4; --ok-borde:#BBF7D0;
+  --aviso:#B45309; --aviso-bg:#FFFBEB; --aviso-borde:#FDE68A;
+  --texto:#0F172A; --texto-2:#334155;
+  --borde:#CBD5E1; --borde-suave:#E2E8F0;
+  --superficie:#FFFFFF; --superficie-2:#F8FAFC; --noche:#0B172A;
+  --r-s:8px; --r-m:12px; --r-l:16px;
+  --sombra:0 4px 14px rgba(19,41,75,.07); --sombra-h:0 10px 24px rgba(19,41,75,.16);
+  --fuente-titulo:'Plus Jakarta Sans','Inter',sans-serif;
+}
+html,body,.stApp{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%}
+.stApp{background:var(--fondo);background-size:cover;background-position:center;overflow-x:hidden}
+div[data-testid="stMain"] > div{background-color:transparent}
+
+/* ===== ENCABEZADO Y AVISOS ===== */
+.hero-box{background:var(--superficie);border:1px solid var(--borde);border-left:5px solid var(--marca);border-radius:var(--r-m);padding:14px 16px;margin-bottom:10px;box-shadow:var(--sombra)}
+.hero-pill{display:inline-block;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--marca);background:var(--acento-claro);padding:3px 9px;border-radius:999px;margin-bottom:5px}
+.hero-title{font-family:var(--fuente-titulo);font-size:calc(1.38rem*var(--escala));font-weight:800;color:var(--texto);margin:0 0 3px;line-height:1.25}
+.hero-sub{font-size:calc(.88rem*var(--escala));color:var(--texto-2);margin:0;line-height:1.4}
+.aviso-legal{background:var(--aviso-bg);border:1px solid var(--aviso-borde);border-left:4px solid var(--aviso);border-radius:var(--r-s);padding:8px 12px;margin-bottom:10px;font-size:calc(.8rem*var(--escala));color:var(--texto);line-height:1.4}
+.rol-resumen-banner{background:#F1F5F9;border-left:4px solid var(--acento);border-radius:var(--r-s);padding:8px 11px;margin-top:7px;font-size:calc(.85rem*var(--escala));color:var(--texto);line-height:1.4}
+.alerta-error-rol{background:var(--aviso-bg);border:1px solid var(--aviso-borde);border-left:4px solid var(--aviso);border-radius:var(--r-s);padding:7px 11px;margin-bottom:9px;font-size:calc(.83rem*var(--escala));color:var(--texto);line-height:1.4}
+
+/* ===== PANELES (usa st.container(key="panel_xxx")) ===== */
+[class*="st-key-panel"]{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--r-l);padding:14px;margin-bottom:10px;box-shadow:var(--sombra)}
+[class*="st-key-controles"]{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--r-m);padding:10px 13px;margin-bottom:10px}
+.panel-titulo{font-family:var(--fuente-titulo);font-size:calc(1rem*var(--escala));font-weight:800;color:var(--texto);margin:12px 0 9px;padding-bottom:5px;border-bottom:1.5px solid var(--borde-suave)}
+.panel-titulo:first-child{margin-top:0}
+
+/* ===== TARJETAS DE ENLACE ===== */
+.tarjeta-enlace,.tarjeta-enlace-destacada{border-radius:10px;padding:9px 11px;margin-bottom:6px;transition:transform .15s ease,box-shadow .2s ease}
+.tarjeta-enlace{background:var(--superficie-2);border:1px solid var(--borde-suave);border-left:4px solid var(--acento)}
+.tarjeta-enlace-destacada{background:var(--ok-bg);border:1px solid var(--ok-borde);border-left:4px solid var(--ok)}
+.tarjeta-enlace:hover,.tarjeta-enlace-destacada:hover{transform:translateY(-2px);box-shadow:var(--sombra-h)}
+.tarjeta-enlace-titulo{font-family:var(--fuente-titulo);font-size:calc(.9rem*var(--escala));font-weight:800;color:var(--texto);margin-bottom:2px}
+.tarjeta-enlace-desc{font-size:calc(.81rem*var(--escala));color:var(--texto-2);margin-bottom:4px;line-height:1.35}
+
+/* ===== BOTONES E INPUTS (sin !important masivos: el color base viene de config.toml) ===== */
+.stButton > button,.stLinkButton > a{background:var(--superficie-2);border:1px solid var(--borde);border-radius:var(--r-s);font-weight:700;min-height:38px;touch-action:manipulation;transition:background .15s,border-color .15s}
+.stButton > button:hover,.stLinkButton > a:hover{background:var(--acento-claro);border-color:var(--acento)}
+.stButton > button:focus-visible,.stLinkButton > a:focus-visible{outline:3px solid rgba(2,132,199,.45);outline-offset:2px}
+
+/* ===== MENÚ DESPLEGABLE CON DESTELLO (usa st.container(key="menu_principal")) ===== */
+.st-key-menu_principal [data-baseweb="select"] > div{position:relative;overflow:hidden;background:linear-gradient(135deg,#FFF 0%,#F8FAFC 100%);border:1.5px solid #94A3B8;border-radius:10px;min-height:42px;transition:border-color .2s,box-shadow .25s}
+.st-key-menu_principal [data-baseweb="select"] > div::after{content:"";position:absolute;top:-20%;left:-85%;width:55%;height:140%;background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(56,189,248,.28) 45%,rgba(255,255,255,.85) 55%,rgba(255,255,255,0) 100%);transform:skewX(-22deg);pointer-events:none;opacity:0}
+.st-key-menu_principal:hover [data-baseweb="select"] > div,.st-key-menu_principal [data-baseweb="select"] > div:focus-within{border-color:var(--acento);box-shadow:0 0 0 3px rgba(2,132,199,.18),var(--sombra-h)}
+.st-key-menu_principal:hover [data-baseweb="select"] > div::after{animation:destello .75s ease forwards}
+@keyframes destello{0%{left:-85%;opacity:0}35%{opacity:.95}100%{left:125%;opacity:0}}
+
+/* ===== CINTAS ===== */
+@keyframes cinta{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.cinta-pista{display:flex;width:max-content;will-change:transform;animation:cinta 42s linear infinite}
+.cinta-pista:hover{animation-play-state:paused}
+.cinta-superior-wrap{background:var(--superficie);border:1px solid var(--borde);border-radius:10px;padding:5px 0;margin-bottom:10px;overflow:hidden}
+.cinta-superior-item{display:inline-flex;align-items:center;padding:1px 24px;white-space:nowrap}
+.cinta-superior-logo-img{height:34px;width:auto;max-width:115px;object-fit:contain;border-radius:6px}
+.cinta-footer-wrap{background:var(--noche);border:1px solid #1E293B;border-radius:10px;padding:7px 0;margin:12px 0 6px;overflow:hidden}
+.cinta-footer-item{display:inline-flex;align-items:center;gap:10px;padding:1px 22px;font-size:.82rem;font-weight:700;color:#F8FAFC;white-space:nowrap}
+.cinta-footer-logo{height:28px;width:auto;border-radius:6px;object-fit:cover}
+.cinta-footer-badge{font-size:.74rem;font-weight:700;padding:2px 10px;border-radius:999px;background:rgba(56,189,248,.18);color:var(--acento-claro)}
+
+/* ===== ACCESIBILIDAD Y MÓVIL ===== */
+@media (prefers-reduced-motion:reduce){.cinta-pista,.tarjeta-enlace,.tarjeta-enlace-destacada{animation:none;transition:none}.st-key-menu_principal:hover [data-baseweb="select"] > div::after{animation:none}}
+@media (max-width:768px){
+  .hero-box{padding:11px 13px}
+  [class*="st-key-panel"]{padding:11px;border-radius:var(--r-m)}
+  .cinta-superior-logo-img{height:30px;max-width:96px}
+  .cinta-footer-logo{height:24px}
+  .stButton > button,.stLinkButton > a{min-height:42px}
+}
+
+/* ===== LOGOS (la imagen de cada logo se define una sola vez desde app.py) ===== */
+.logo-img{display:inline-block;background-repeat:no-repeat;background-position:center;background-size:contain;border-radius:6px;vertical-align:middle}
+.chip-inst{display:inline-block;font-size:.78rem;font-weight:700;color:var(--texto-2);background:#F1F5F9;border:1px solid var(--borde);border-radius:999px;padding:5px 12px}
